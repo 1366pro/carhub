@@ -1,6 +1,5 @@
-// 1. Kho dữ liệu kênh chuẩn Embed (Video ID / Playlist ID thật, không dùng listType=search gây lỗi 153)
+// Kho dữ liệu kênh giải trí & tiện ích lái xe
 const MEDIA_CATALOG = [
-  // --- NHÓM 1: BẢN ĐỒ & TIỆN ÍCH LÁI XE ---
   {
     title: "📍 Google Maps (Vị trí GPS hiện tại)",
     category: "Bản đồ & Tiện ích",
@@ -26,8 +25,6 @@ const MEDIA_CATALOG = [
     category: "Bản đồ & Tiện ích",
     url: "https://vclock.com/embed/time/"
   },
-
-  // --- NHÓM 2: ÂM NHẠC TRỰC TUYẾN 24/7 & PLAYLIST ---
   {
     title: "☕ Nhạc Lofi Chill Thư Giãn 24/7",
     category: "Âm nhạc & Playlist",
@@ -53,8 +50,6 @@ const MEDIA_CATALOG = [
     category: "Âm nhạc & Playlist",
     url: "https://www.youtube-nocookie.com/embed/5qap5aO4i9A?rel=0&playsinline=1"
   },
-
-  // --- NHÓM 3: TIN TỨC & TRUYỀN HÌNH ---
   {
     title: "📺 Tin Tức Quốc Tế Trực Tiếp (DW News)",
     category: "Tin tức & Giải trí",
@@ -79,6 +74,14 @@ const SVG_ICONS = {
   compress: `<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>`
 };
 
+const slotStates = [
+  { title: "☕ Nhạc Lofi Chill 24/7", url: "https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?rel=0&playsinline=1" },
+  { title: "📍 Google Maps (Hà Nội)", url: "https://maps.google.com/maps?q=21.0285,105.8542&hl=vi&z=15&output=embed" },
+  { title: "⛈️ Radar Thời Tiết & Mưa Bão (Windy)", url: "https://embed.windy.com/embed2.html?lat=21.028&lon=105.854&detailLat=21.028&detailLon=105.854&width=650&height=450&zoom=6&level=surface&overlay=rain&product=ecmwf" }
+];
+
+const ytPlayers = {};
+let isYtApiReady = false;
 let currentLayout = 2;
 let currentTheme = "dark-theme";
 let activeTargetSlot = 0;
@@ -87,12 +90,19 @@ let zoomedSlotIndex = null;
 let colWeights = [1, 1, 1];
 let youtubeApiKey = localStorage.getItem("carhub_yt_api_key") || "";
 
-// 2. Thay đổi số khung hiển thị (1, 2 hoặc 3)
+// Callback của YouTube IFrame API
+function onYouTubeIframeAPIReady() {
+  isYtApiReady = true;
+  for (let i = 0; i < 3; i++) {
+    setSlotContent(i, slotStates[i].title, slotStates[i].url);
+  }
+}
+
+// Thay đổi số khung hiển thị (1, 2 hoặc 3)
 function setLayout(cols) {
   exitZoomMode();
   currentLayout = cols;
-  const workspace = document.getElementById("workspace");
-  workspace.className = `grid-${cols}`;
+  document.getElementById("workspace").className = `grid-${cols}`;
 
   document.querySelectorAll(".sidebar .nav-btn[data-layout]").forEach(btn => {
     btn.classList.toggle("active", Number(btn.dataset.layout) === cols);
@@ -102,7 +112,7 @@ function setLayout(cols) {
   syncRatioButtonsUI();
 }
 
-// 3. Chuyển đổi chế độ Sáng / Tối
+// Chuyển đổi chế độ Sáng / Tối
 function updateThemeButtonUI(theme) {
   const iconEl = document.getElementById("theme-icon");
   const labelEl = document.getElementById("theme-label");
@@ -120,7 +130,7 @@ function toggleTheme() {
   updateThemeButtonUI(currentTheme);
 }
 
-// 4. Mở / Đóng cửa sổ chọn kênh
+// Mở / Đóng cửa sổ chọn kênh
 function openMediaModal(slotIndex) {
   selectTargetSlot(slotIndex);
   renderCategories();
@@ -144,7 +154,7 @@ function selectTargetSlot(index) {
   });
 }
 
-// 5. Render danh mục và danh sách kênh
+// Render danh mục và danh sách kênh
 function renderCategories() {
   const categories = ["Tất cả", ...new Set(MEDIA_CATALOG.map(item => item.category))];
   const container = document.getElementById("category-tabs");
@@ -187,32 +197,196 @@ function applyMediaToSlot(catalogIndex) {
   showToast(`Đã mở "${item.title}" ở Khung ${activeTargetSlot + 1}`);
 }
 
-// Chuẩn hóa URL nhúng sang youtube-nocookie và loại bỏ tham số gây lỗi 153 trên Vercel
-function normalizeEmbedUrl(rawUrl) {
-  let finalUrl = rawUrl.trim();
+// Phân tích URL nguồn để nhận diện YouTube hoặc Web/Bản đồ
+function parseMediaSource(rawUrl) {
+  const url = rawUrl.trim();
+  const playlistMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  const videoMatch = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
 
-  // Chuyển đổi link YouTube thông thường (watch?v=, youtu.be/, live/, shorts/, playlist?list=)
-  const playlistMatch = finalUrl.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-  const videoMatch = finalUrl.match(/(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-
-  if (videoMatch && videoMatch[1]) {
-    finalUrl = `https://www.youtube-nocookie.com/embed/${videoMatch[1]}?rel=0&playsinline=1`;
-  } else if (playlistMatch && playlistMatch[1]) {
-    finalUrl = `https://www.youtube-nocookie.com/embed/videoseries?list=${playlistMatch[1]}&rel=0&playsinline=1`;
-  } else if (finalUrl.includes("youtube.com/embed")) {
-    finalUrl = finalUrl.replace("www.youtube.com/embed", "www.youtube-nocookie.com/embed");
-    finalUrl = finalUrl.replace(/([?&])origin=[^&]+(&|$)/, "$1").replace(/[?&]$/, "");
+  if (videoMatch && videoMatch[1] && videoMatch[1] !== "videoseries") {
+    return {
+      isYoutube: true,
+      ytType: "video",
+      ytId: videoMatch[1],
+      cleanUrl: `https://www.youtube-nocookie.com/embed/${videoMatch[1]}?rel=0&playsinline=1`
+    };
   }
 
-  return finalUrl;
+  if (playlistMatch && playlistMatch[1]) {
+    return {
+      isYoutube: true,
+      ytType: "playlist",
+      ytId: playlistMatch[1],
+      cleanUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${playlistMatch[1]}&rel=0&playsinline=1`
+    };
+  }
+
+  return {
+    isYoutube: false,
+    cleanUrl: url
+  };
 }
 
-function setSlotContent(slotIndex, title, url) {
-  document.getElementById(`title-${slotIndex}`).textContent = title;
-  document.getElementById(`frame-${slotIndex}`).src = normalizeEmbedUrl(url);
+function destroyYtPlayer(slotIndex) {
+  if (ytPlayers[slotIndex]) {
+    try {
+      if (typeof ytPlayers[slotIndex].destroy === "function") {
+        ytPlayers[slotIndex].destroy();
+      }
+    } catch (e) {}
+    delete ytPlayers[slotIndex];
+  }
 }
 
-// 6. Tự nhập link YouTube hoặc trang web bất kỳ
+// Cập nhật nội dung cho từng khung
+function setSlotContent(slotIndex, title, rawUrl) {
+  const parsed = parseMediaSource(rawUrl);
+  slotStates[slotIndex] = { title, url: parsed.cleanUrl };
+
+  const titleEl = document.getElementById(`title-${slotIndex}`);
+  const bodyEl = document.getElementById(`body-${slotIndex}`);
+  if (!titleEl || !bodyEl) return;
+
+  titleEl.textContent = title;
+
+  if (parsed.isYoutube) {
+    if (ytPlayers[slotIndex] && typeof ytPlayers[slotIndex].loadVideoById === "function") {
+      if (parsed.ytType === "playlist") {
+        ytPlayers[slotIndex].loadPlaylist({ list: parsed.ytId, listType: "playlist" });
+      } else {
+        ytPlayers[slotIndex].loadVideoById(parsed.ytId);
+      }
+      return;
+    }
+
+    destroyYtPlayer(slotIndex);
+    bodyEl.className = "slot-body yt-hub-body";
+    bodyEl.innerHTML = `
+      <div class="yt-video-wrapper">
+        <div id="yt-player-${slotIndex}"></div>
+      </div>
+      <div class="yt-deck-controls">
+        <div class="yt-transport-btns">
+          <button class="deck-btn" onclick="controlYtPlayer(${slotIndex}, 'prev')" title="Bài trước">⏮</button>
+          <button class="deck-btn play-btn" onclick="controlYtPlayer(${slotIndex}, 'toggle')" title="Phát / Tạm dừng">⏯</button>
+          <button class="deck-btn" onclick="controlYtPlayer(${slotIndex}, 'next')" title="Bài tiếp theo">⏭</button>
+          <button class="deck-btn paste-deck-btn" onclick="pasteYoutubeLinkToSlot(${slotIndex})" title="Dán nhanh link YouTube từ bộ nhớ tạm">📋 Dán</button>
+        </div>
+        <div class="yt-quick-channels">
+          <button class="ch-pill ${parsed.ytId === 'jfKfPfyJRdk' ? 'active' : ''}" onclick="loadYtToSlot(${slotIndex}, 'video', 'jfKfPfyJRdk', '☕ Nhạc Lofi Chill 24/7', this)">Lofi Chill</button>
+          <button class="ch-pill ${parsed.ytId === 'Dx5qFachd3A' ? 'active' : ''}" onclick="loadYtToSlot(${slotIndex}, 'video', 'Dx5qFachd3A', '🎹 Nhạc Jazz Quán Cà Phê 24/7', this)">Jazz Cafe</button>
+          <button class="ch-pill ${parsed.ytId === 'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM' ? 'active' : ''}" onclick="loadYtToSlot(${slotIndex}, 'playlist', 'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM', '🔥 Top Nhạc Việt Thịnh Hành', this)">Nhạc Việt</button>
+          <button class="ch-pill ${parsed.ytId === 'rUxyKA_-grg' ? 'active' : ''}" onclick="loadYtToSlot(${slotIndex}, 'video', 'rUxyKA_-grg', '🎧 Nhạc Chill Lái Xe Ban Đêm 24/7', this)">Lái Xe Đêm</button>
+          <button class="ch-pill ${parsed.ytId === 'GE_SfNVNyqk' ? 'active' : ''}" onclick="loadYtToSlot(${slotIndex}, 'video', 'GE_SfNVNyqk', '📺 Tin Tức Quốc Tế Trực Tiếp', this)">Tin Tức</button>
+        </div>
+      </div>
+    `;
+
+    if (isYtApiReady) {
+      const playerVars = {
+        rel: 0,
+        playsinline: 1,
+        modestbranding: 1,
+        origin: window.location.origin
+      };
+      if (parsed.ytType === "playlist") {
+        playerVars.listType = "playlist";
+        playerVars.list = parsed.ytId;
+      }
+
+      ytPlayers[slotIndex] = new YT.Player(`yt-player-${slotIndex}`, {
+        videoId: parsed.ytType === "video" ? parsed.ytId : undefined,
+        playerVars: playerVars,
+        events: {
+          onError: (e) => {
+            if (e.data === 101 || e.data === 150) {
+              showToast("Video chặn nhúng, đang chuyển bài tiếp theo...");
+              if (typeof ytPlayers[slotIndex].nextVideo === "function") {
+                ytPlayers[slotIndex].nextVideo();
+              }
+            }
+          }
+        }
+      });
+    }
+    return;
+  }
+
+  destroyYtPlayer(slotIndex);
+  bodyEl.className = "slot-body";
+  bodyEl.innerHTML = `
+    <iframe
+      id="frame-${slotIndex}"
+      src="${parsed.cleanUrl}"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="geolocation; autoplay; encrypted-media; fullscreen"
+      allowfullscreen>
+    </iframe>
+  `;
+}
+
+// Chuyển kênh nhanh trên thanh điều khiển đáy khung
+function loadYtToSlot(slotIndex, type, id, title, pillBtn = null) {
+  if (pillBtn) {
+    const parent = pillBtn.closest(".yt-quick-channels");
+    if (parent) {
+      parent.querySelectorAll(".ch-pill").forEach(btn => btn.classList.remove("active"));
+    }
+    pillBtn.classList.add("active");
+  }
+
+  const url = type === "playlist"
+    ? `https://www.youtube-nocookie.com/embed/videoseries?list=${id}&rel=0&playsinline=1`
+    : `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
+
+  setSlotContent(slotIndex, title, url);
+}
+
+// Điều khiển Phát / Tạm dừng / Chuyển bài
+function controlYtPlayer(slotIndex, action) {
+  const player = ytPlayers[slotIndex];
+  if (!player) return;
+
+  if (action === "prev" && typeof player.previousVideo === "function") {
+    player.previousVideo();
+  } else if (action === "next" && typeof player.nextVideo === "function") {
+    player.nextVideo();
+  } else if (action === "toggle" && typeof player.getPlayerState === "function") {
+    if (player.getPlayerState() === 1) {
+      player.pauseVideo();
+    } else {
+      player.playVideo();
+    }
+  }
+}
+
+// Dán nhanh link YouTube từ Clipboard
+async function pasteYoutubeLinkToSlot(slotIndex) {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      throw new Error("Clipboard API unavailable");
+    }
+
+    const clipText = (await navigator.clipboard.readText()).trim();
+    if (!clipText) {
+      showToast("Bộ nhớ tạm đang trống! Hãy sao chép link YouTube trước.");
+      return;
+    }
+
+    const parsed = parseMediaSource(clipText);
+    if (!parsed.isYoutube) {
+      showToast("Nội dung vừa sao chép không phải link YouTube hợp lệ.");
+      return;
+    }
+
+    setSlotContent(slotIndex, "Video YouTube đã dán", clipText);
+    showToast(`▶️ Đang phát link YouTube vừa dán ở Khung ${slotIndex + 1}`);
+  } catch (err) {
+    promptCustomUrl(slotIndex);
+  }
+}
+
+// Nhập link thủ công cho từng khung
 function promptCustomUrl(slotIndex) {
   const rawUrl = prompt("Dán đường link YouTube (video hoặc playlist) hoặc trang web muốn nhúng:");
   if (!rawUrl) return;
@@ -221,7 +395,7 @@ function promptCustomUrl(slotIndex) {
   showToast(`Đã cập nhật nội dung cho Khung ${slotIndex + 1}`);
 }
 
-// 7. Kéo thả hoán đổi vị trí hỗ trợ cả Chuột & Cảm ứng
+// Kéo thả hoán đổi vị trí hỗ trợ cả Chuột & Cảm ứng
 let draggedSlot = null;
 let targetSlot = null;
 
@@ -296,27 +470,22 @@ function stopDragging() {
 }
 
 function swapSlots(slotA, slotB) {
-  const idxA = slotA.dataset.index;
-  const idxB = slotB.dataset.index;
+  const idxA = Number(slotA.dataset.index);
+  const idxB = Number(slotB.dataset.index);
 
-  const titleA = document.getElementById(`title-${idxA}`);
-  const titleB = document.getElementById(`title-${idxB}`);
-  const frameA = document.getElementById(`frame-${idxA}`);
-  const frameB = document.getElementById(`frame-${idxB}`);
+  const stateA = { ...slotStates[idxA] };
+  const stateB = { ...slotStates[idxB] };
 
-  const tempTitle = titleA.textContent;
-  const tempSrc = frameA.src;
+  destroyYtPlayer(idxA);
+  destroyYtPlayer(idxB);
 
-  titleA.textContent = titleB.textContent;
-  frameA.src = frameB.src;
+  setSlotContent(idxA, stateB.title, stateB.url);
+  setSlotContent(idxB, stateA.title, stateA.url);
 
-  titleB.textContent = tempTitle;
-  frameB.src = tempSrc;
-
-  showToast("Đã đổi vị trí 2 khung!");
+  showToast(`Đã đổi vị trí Khung ${idxA + 1} và Khung ${idxB + 1}!`);
 }
 
-// 8. Lưu toàn bộ cấu hình lên thanh địa chỉ URL
+// Lưu & Khôi phục cấu hình qua URL
 function saveConfigToUrl() {
   const params = new URLSearchParams();
   params.set("layout", currentLayout);
@@ -327,8 +496,8 @@ function saveConfigToUrl() {
   }
 
   for (let i = 0; i < 3; i++) {
-    params.set(`t${i}`, document.getElementById(`title-${i}`).textContent);
-    params.set(`u${i}`, document.getElementById(`frame-${i}`).src);
+    params.set(`t${i}`, slotStates[i].title);
+    params.set(`u${i}`, slotStates[i].url);
   }
 
   const newUrl = `${window.location.pathname}?${params.toString()}`;
@@ -336,7 +505,6 @@ function saveConfigToUrl() {
   showToast("Đã lưu cấu hình vào URL! Hãy lưu Dấu trang (Bookmark) trên trình duyệt xe.");
 }
 
-// 9. Khôi phục cấu hình từ URL khi vừa mở trang
 function loadConfigFromUrl() {
   const params = new URLSearchParams(window.location.search);
 
@@ -367,15 +535,16 @@ function loadConfigFromUrl() {
 
   for (let i = 0; i < 3; i++) {
     if (params.has(`t${i}`) && params.has(`u${i}`)) {
-      setSlotContent(i, params.get(`t${i}`), params.get(`u${i}`));
+      slotStates[i] = { title: params.get(`t${i}`), url: params.get(`u${i}`) };
     }
+    setSlotContent(i, slotStates[i].title, slotStates[i].url);
   }
 }
 
-// 10. Cài đặt YouTube Data API Key & Tìm kiếm video bằng API (tránh lỗi 153 của listType=search)
+// Cài đặt & Tìm kiếm YouTube Data API v3
 function configureYoutubeApiKey() {
   const key = prompt(
-    "Nhập YouTube Data API v3 Key (miễn phí trên Google Cloud Console) để bật tính năng tìm kiếm từ khóa trực tiếp:\n(Để trống nếu muốn xóa Key cũ)",
+    "Nhập YouTube Data API v3 Key để bật tính năng tìm kiếm từ khóa trực tiếp:\n(Để trống nếu muốn xóa Key cũ)",
     youtubeApiKey
   );
   if (key === null) return;
@@ -383,7 +552,7 @@ function configureYoutubeApiKey() {
   youtubeApiKey = key.trim();
   if (youtubeApiKey) {
     localStorage.setItem("carhub_yt_api_key", youtubeApiKey);
-    showToast("✅ Đã lưu YouTube API Key! Bạn có thể tìm kiếm bài hát bằng chữ hoặc giọng nói.");
+    showToast("✅ Đã lưu YouTube API Key!");
   } else {
     localStorage.removeItem("carhub_yt_api_key");
     showToast("Đã xóa YouTube API Key.");
@@ -408,7 +577,6 @@ async function searchYoutubeToSlot() {
     return;
   }
 
-  // Nếu người dùng dán trực tiếp link YouTube vào ô tìm kiếm -> phát luôn không cần API Key
   if (query.includes("youtube.com") || query.includes("youtu.be")) {
     setSlotContent(activeTargetSlot, "Video YouTube", query);
     closeMediaModal();
@@ -416,7 +584,6 @@ async function searchYoutubeToSlot() {
     return;
   }
 
-  // Nếu tìm bằng từ khóa: dùng YouTube Data API v3 để lấy Video ID thật
   if (!youtubeApiKey) {
     showToast("⚠️ Hãy bấm '🔑 Cài API Key' ở góc trên hoặc dán trực tiếp link YouTube vào ô tìm kiếm.");
     return;
@@ -437,7 +604,7 @@ async function searchYoutubeToSlot() {
     if (data.items && data.items.length > 0) {
       const videoId = data.items[0].id.videoId;
       const videoTitle = data.items[0].snippet.title;
-      const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`;
+      const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`;
 
       setSlotContent(activeTargetSlot, videoTitle, embedUrl);
       closeMediaModal();
@@ -450,7 +617,7 @@ async function searchYoutubeToSlot() {
   }
 }
 
-// 11. Nhận diện giọng nói tiếng Việt dùng chung cho cả YouTube và Google Maps
+// Nhận diện giọng nói tiếng Việt (YouTube & Google Maps)
 let recognition = null;
 let isListening = false;
 let activeVoiceTarget = null;
@@ -529,7 +696,7 @@ function startVoiceSearch(target = "youtube") {
   recognition.start();
 }
 
-// 12. Bật / Tắt chế độ Toàn màn hình (Fullscreen API)
+// Toàn màn hình (Fullscreen API)
 function toggleFullscreen() {
   const docEl = document.documentElement;
   const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement;
@@ -566,7 +733,7 @@ function syncFullscreenButton() {
 document.addEventListener("fullscreenchange", syncFullscreenButton);
 document.addEventListener("webkitfullscreenchange", syncFullscreenButton);
 
-// 13. Phóng to / Thu nhỏ tạm thời 1 khung bất kỳ
+// Phóng to / Thu nhỏ tạm thời 1 khung
 function toggleZoomSlot(slotIndex) {
   const workspace = document.getElementById("workspace");
 
@@ -605,7 +772,7 @@ function exitZoomMode() {
   zoomedSlotIndex = null;
 }
 
-// 14. Cập nhật đồng hồ số & ngày tháng tiếng Việt trên Sidebar
+// Đồng hồ số & ngày tháng trên Sidebar
 function updateSidebarClock() {
   const timeEl = document.getElementById("clock-time");
   const dateEl = document.getElementById("clock-date");
@@ -624,7 +791,7 @@ function updateSidebarClock() {
   dateEl.textContent = `${dayName}, ${day}/${month}`;
 }
 
-// 15. Xin quyền định vị trình duyệt và mở Google Maps tại tọa độ xe
+// Định vị GPS & Tìm kiếm địa điểm Google Maps
 function locateUserOnGoogleMaps(targetSlot = 1) {
   const slotToUse = currentLayout === 1 ? 0 : targetSlot;
 
@@ -663,7 +830,6 @@ function locateUserOnGoogleMaps(targetSlot = 1) {
   );
 }
 
-// 16. Tìm kiếm địa điểm hoặc vẽ lộ trình chỉ đường trên Google Maps
 function searchGoogleMapsToSlot(withDirections = false) {
   const input = document.getElementById("maps-search-input");
   const destination = input.value.trim();
@@ -717,7 +883,7 @@ function quickSearchMaps(placeQuery, withDirections = false) {
   searchGoogleMapsToSlot(withDirections);
 }
 
-// 17. Kéo thanh phân cách để thay đổi kích thước (tỉ lệ) giữa các khung
+// Kéo thanh phân cách để thay đổi kích thước khung
 let activeResizerIndex = null;
 
 function initResizers() {
@@ -835,7 +1001,7 @@ function resetGridWeights(cols) {
   applyGridWeights();
 }
 
-// 18. Chọn nhanh tỉ lệ chia khung 1 chạm (70/30, 50/50, 30/70)
+// Chọn nhanh tỉ lệ chia khung 1 chạm
 function applyRatioPreset(leftWeight, rightWeight, clickedBtn = null) {
   exitZoomMode();
   if (currentLayout !== 2) {
@@ -881,7 +1047,7 @@ function showToast(msg) {
   setTimeout(() => toast.classList.add("hidden"), 4000);
 }
 
-// Khởi chạy toàn bộ hệ thống
+// Khởi chạy ứng dụng
 window.addEventListener("DOMContentLoaded", () => {
   loadConfigFromUrl();
   initDragAndDrop();

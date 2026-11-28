@@ -122,22 +122,14 @@
       <div class="slot" id="slot-0" data-index="0" draggable="true">
         <div class="slot-header">
           <div class="drag-handle" title="Nhấn giữ để kéo đổi vị trí">⠿ Kéo đổi chỗ</div>
-          <span class="slot-title" id="title-0">☕ Nhạc Lofi Chill Thư Giãn 24/7</span>
+          <span class="slot-title" id="title-0">☕ Nhạc Lofi Chill 24/7</span>
           <div class="slot-actions">
             <button class="mini-btn" id="zoom-btn-0" onclick="toggleZoomSlot(0)" title="Phóng to khung này">⛶</button>
             <button class="mini-btn" onclick="openMediaModal(0)">Đổi kênh</button>
             <button class="mini-btn" onclick="promptCustomUrl(0)">Nhập Link</button>
           </div>
         </div>
-        <div class="slot-body">
-          <iframe
-            id="frame-0"
-            src="https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?rel=0&playsinline=1"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allow="geolocation; autoplay; encrypted-media; fullscreen"
-            allowfullscreen>
-          </iframe>
-        </div>
+        <div class="slot-body" id="body-0"></div>
       </div>
 
       <!-- Thanh kéo thay đổi kích thước giữa Khung 1 và Khung 2 -->
@@ -154,15 +146,7 @@
             <button class="mini-btn" onclick="promptCustomUrl(1)">Nhập Link</button>
           </div>
         </div>
-        <div class="slot-body">
-          <iframe
-            id="frame-1"
-            src="https://maps.google.com/maps?q=21.0285,105.8542&hl=vi&z=15&output=embed"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allow="geolocation; autoplay; encrypted-media; fullscreen"
-            allowfullscreen>
-          </iframe>
-        </div>
+        <div class="slot-body" id="body-1"></div>
       </div>
 
       <!-- Thanh kéo thay đổi kích thước giữa Khung 2 và Khung 3 -->
@@ -179,15 +163,7 @@
             <button class="mini-btn" onclick="promptCustomUrl(2)">Nhập Link</button>
           </div>
         </div>
-        <div class="slot-body">
-          <iframe
-            id="frame-2"
-            src="https://embed.windy.com/embed2.html?lat=21.028&lon=105.854&detailLat=21.028&detailLon=105.854&width=650&height=450&zoom=6&level=surface&overlay=rain&product=ecmwf"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allow="geolocation; autoplay; encrypted-media; fullscreen"
-            allowfullscreen>
-          </iframe>
-        </div>
+        <div class="slot-body" id="body-2"></div>
       </div>
     </main>
   </div>
@@ -262,7 +238,7 @@
       <!-- Bộ lọc danh mục -->
       <div class="category-tabs" id="category-tabs"></div>
 
-      <!-- Danh sách kênh chuẩn Embed -->
+      <!-- Danh sách kênh -->
       <div class="media-grid" id="media-grid"></div>
     </div>
   </div>
@@ -270,6 +246,7 @@
   <!-- Thông báo Toast -->
   <div id="toast" class="toast hidden"></div>
 
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="app.js"></script>
 </body>
 </html>
