@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Car Hub - Màn Hình Giải Trí Trung Tâm</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    <!-- Thanh điều khiển bên trái -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="brand-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+          <circle cx="7" cy="17" r="2"/>
+          <path d="M9 17h6"/>
+          <circle cx="17" cy="17" r="2"/>
+        </svg>
+        <span class="brand-text">CAR HUB</span>
+      </div>
+
+      <!-- Widget Đồng hồ số & Ngày tháng -->
+      <div class="clock-widget" id="sidebar-clock">
+        <div class="clock-time" id="clock-time">00:00</div>
+        <div class="clock-date" id="clock-date">Đang tải...</div>
+      </div>
+
+      <!-- Nhóm điều khiển chia khung & tỉ lệ -->
+      <div class="control-group">
+        <span class="group-label">CHIA KHUNG</span>
+        <div class="layout-icon-group">
+          <button class="nav-btn layout-icon-btn" data-layout="1" onclick="setLayout(1)" title="1 Khung">
+            <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="1" width="22" height="16" rx="2" />
+            </svg>
+          </button>
+
+          <button class="nav-btn layout-icon-btn active" data-layout="2" onclick="setLayout(2)" title="2 Khung">
+            <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="1" width="22" height="16" rx="2" />
+              <line x1="12" y1="1" x2="12" y2="17" />
+            </svg>
+          </button>
+
+          <button class="nav-btn layout-icon-btn" data-layout="3" onclick="setLayout(3)" title="3 Khung">
+            <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="1" y="1" width="22" height="16" rx="2" />
+              <line x1="9" y1="1" x2="9" y2="17" />
+              <line x1="16.5" y1="1" x2="16.5" y2="17" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Nhóm chọn nhanh tỉ lệ 2 khung -->
+        <div class="ratio-preset-group" id="ratio-presets">
+          <button class="nav-btn ratio-btn" data-ratio="70-30" onclick="applyRatioPreset(0.7, 0.3, this)" title="Khung trái 70% - Khung phải 30%">70/30</button>
+          <button class="nav-btn ratio-btn active" data-ratio="50-50" onclick="applyRatioPreset(0.5, 0.5, this)" title="Chia đều 50% - 50%">50/50</button>
+          <button class="nav-btn ratio-btn" data-ratio="30-70" onclick="applyRatioPreset(0.3, 0.7, this)" title="Khung trái 30% - Khung phải 70%">30/70</button>
+        </div>
+      </div>
+
+      <!-- Nhóm tiện ích -->
+      <div class="control-group">
+        <span class="group-label">TIỆN ÍCH</span>
+
+        <button class="nav-btn icon-text-btn" onclick="openMediaModal(0)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/>
+            <polyline points="17 2 12 7 7 2"/>
+          </svg>
+          <span>Kênh Giải Trí</span>
+        </button>
+
+        <button class="nav-btn icon-text-btn" id="gps-btn" onclick="locateUserOnGoogleMaps(1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span>Định vị GPS</span>
+        </button>
+
+        <button class="nav-btn icon-text-btn" id="theme-btn" onclick="toggleTheme()">
+          <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <span id="theme-label">Chế độ Sáng</span>
+        </button>
+
+        <button class="nav-btn icon-text-btn" id="fullscreen-btn" onclick="toggleFullscreen()">
+          <svg id="fullscreen-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <span id="fullscreen-label">Toàn màn hình</span>
+        </button>
+      </div>
+
+      <div class="control-group bottom-group">
+        <button class="nav-btn icon-text-btn primary-btn" onclick="saveConfigToUrl()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>Lưu Cấu Hình</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Khu vực hiển thị chính -->
+    <main id="workspace" class="grid-2">
+      <!-- Khung 1 -->
+      <div class="slot" id="slot-0" data-index="0" draggable="true">
+        <div class="slot-header">
+          <div class="drag-handle" title="Nhấn giữ để kéo đổi vị trí">⠿ Kéo đổi chỗ</div>
+          <span class="slot-title" id="title-0">☕ Nhạc Lofi Chill Thư Giãn 24/7</span>
+          <div class="slot-actions">
+            <button class="mini-btn" id="zoom-btn-0" onclick="toggleZoomSlot(0)" title="Phóng to khung này">⛶</button>
+            <button class="mini-btn" onclick="openMediaModal(0)">Đổi kênh</button>
+            <button class="mini-btn" onclick="promptCustomUrl(0)">Nhập Link</button>
+          </div>
+        </div>
+        <div class="slot-body">
+          <iframe
+            id="frame-0"
+            src="https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?rel=0&playsinline=1"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="geolocation; autoplay; encrypted-media; fullscreen"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Thanh kéo thay đổi kích thước giữa Khung 1 và Khung 2 -->
+      <div class="resizer" id="resizer-0" data-resizer="0" title="Kéo để chỉnh kích thước khung"></div>
+
+      <!-- Khung 2 -->
+      <div class="slot" id="slot-1" data-index="1" draggable="true">
+        <div class="slot-header">
+          <div class="drag-handle" title="Nhấn giữ để kéo đổi vị trí">⠿ Kéo đổi chỗ</div>
+          <span class="slot-title" id="title-1">📍 Google Maps (Hà Nội)</span>
+          <div class="slot-actions">
+            <button class="mini-btn" id="zoom-btn-1" onclick="toggleZoomSlot(1)" title="Phóng to khung này">⛶</button>
+            <button class="mini-btn" onclick="openMediaModal(1)">Đổi kênh</button>
+            <button class="mini-btn" onclick="promptCustomUrl(1)">Nhập Link</button>
+          </div>
+        </div>
+        <div class="slot-body">
+          <iframe
+            id="frame-1"
+            src="https://maps.google.com/maps?q=21.0285,105.8542&hl=vi&z=15&output=embed"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="geolocation; autoplay; encrypted-media; fullscreen"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Thanh kéo thay đổi kích thước giữa Khung 2 và Khung 3 -->
+      <div class="resizer" id="resizer-1" data-resizer="1" title="Kéo để chỉnh kích thước khung"></div>
+
+      <!-- Khung 3 -->
+      <div class="slot" id="slot-2" data-index="2" draggable="true">
+        <div class="slot-header">
+          <div class="drag-handle" title="Nhấn giữ để kéo đổi vị trí">⠿ Kéo đổi chỗ</div>
+          <span class="slot-title" id="title-2">⛈️ Radar Thời Tiết & Mưa Bão (Windy)</span>
+          <div class="slot-actions">
+            <button class="mini-btn" id="zoom-btn-2" onclick="toggleZoomSlot(2)" title="Phóng to khung này">⛶</button>
+            <button class="mini-btn" onclick="openMediaModal(2)">Đổi kênh</button>
+            <button class="mini-btn" onclick="promptCustomUrl(2)">Nhập Link</button>
+          </div>
+        </div>
+        <div class="slot-body">
+          <iframe
+            id="frame-2"
+            src="https://embed.windy.com/embed2.html?lat=21.028&lon=105.854&detailLat=21.028&detailLon=105.854&width=650&height=450&zoom=6&level=surface&overlay=rain&product=ecmwf"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="geolocation; autoplay; encrypted-media; fullscreen"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Cửa sổ chọn kênh YouTube / Bản đồ / Tiện ích -->
+  <div id="media-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Chọn nội dung cho <span id="target-slot-label">Khung 1</span></h3>
+        <div class="modal-header-actions">
+          <button class="api-key-btn" onclick="configureYoutubeApiKey()" title="Cài đặt YouTube API Key để bật tìm kiếm từ khóa">🔑 Cài API Key</button>
+          <button class="close-btn" onclick="closeMediaModal()">✕</button>
+        </div>
+      </div>
+
+      <!-- Chọn khung muốn áp dụng -->
+      <div class="slot-selector">
+        <span>Áp dụng cho:</span>
+        <button class="slot-pick active" data-pick="0" onclick="selectTargetSlot(0)">Khung 1</button>
+        <button class="slot-pick" data-pick="1" onclick="selectTargetSlot(1)">Khung 2</button>
+        <button class="slot-pick" data-pick="2" onclick="selectTargetSlot(2)">Khung 3</button>
+      </div>
+
+      <!-- Thanh tìm kiếm YouTube + Giọng nói -->
+      <div class="yt-search-bar">
+        <input
+          type="text"
+          id="yt-search-input"
+          placeholder="Nhập tên bài hát (hoặc dán link YouTube)..."
+          onkeydown="if(event.key === 'Enter') searchYoutubeToSlot()"
+        />
+        <button
+          type="button"
+          id="voice-btn"
+          class="voice-btn"
+          onclick="startVoiceSearch('youtube')"
+          title="Tìm YouTube bằng giọng nói tiếng Việt"
+        >🎙️</button>
+        <button class="search-submit-btn" onclick="searchYoutubeToSlot()">🔍 Tìm & Phát</button>
+      </div>
+
+      <!-- Thanh tìm kiếm địa điểm / chỉ đường Google Maps + Giọng nói -->
+      <div class="maps-search-box">
+        <div class="yt-search-bar">
+          <input
+            type="text"
+            id="maps-search-input"
+            placeholder="Nhập hoặc bấm micro đọc điểm đến..."
+            onkeydown="if(event.key === 'Enter') searchGoogleMapsToSlot(false)"
+          />
+          <button
+            type="button"
+            id="maps-voice-btn"
+            class="voice-btn"
+            onclick="startVoiceSearch('maps')"
+            title="Đọc địa điểm bằng giọng nói tiếng Việt"
+          >🎙️</button>
+          <button class="maps-btn" onclick="searchGoogleMapsToSlot(false)" title="Tìm vị trí trên bản đồ">📍 Tìm điểm</button>
+          <button class="route-btn" onclick="searchGoogleMapsToSlot(true)" title="Dẫn đường từ vị trí GPS hiện tại">🧭 Chỉ đường</button>
+        </div>
+
+        <!-- Gợi ý tìm nhanh điểm thiết yếu -->
+        <div class="quick-tags">
+          <button class="tag-chip" onclick="quickSearchMaps('Trạm sạc xe điện VinFast gần đây', false)">⚡ Trạm sạc gần đây</button>
+          <button class="tag-chip" onclick="quickSearchMaps('Cây xăng gần đây', false)">⛽ Cây xăng</button>
+          <button class="tag-chip" onclick="quickSearchMaps('Quán ăn ngon gần đây', false)">🍜 Quán ăn</button>
+          <button class="tag-chip" onclick="quickSearchMaps('Bãi đỗ xe gần đây', false)">🅿️ Bãi đỗ xe</button>
+          <button class="tag-chip" onclick="quickSearchMaps('Sân bay Nội Bài', true)">✈️ Sân bay Nội Bài</button>
+        </div>
+      </div>
+
+      <!-- Bộ lọc danh mục -->
+      <div class="category-tabs" id="category-tabs"></div>
+
+      <!-- Danh sách kênh chuẩn Embed -->
+      <div class="media-grid" id="media-grid"></div>
+    </div>
+  </div>
+
+  <!-- Thông báo Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
